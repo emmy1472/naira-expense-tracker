@@ -1,21 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Bar, BarChart, CartesianGrid, Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { Download, Pencil, Search, Trash2 } from 'lucide-react'
+import clsx from 'clsx'
 import { TransactionForm } from './TransactionForm'
-import {
-  byCategory,
-  monthKey,
-  monthLabel,
-  monthlySeries,
-  naira,
-  sampleData,
-  toCsv,
-  totals,
-  type Transaction,
-  type TxType,
-} from './lib'
+import { byCategory, monthKey, monthLabel, monthlySeries, naira, sampleData, toCsv, totals, type Transaction, type TxType } from './lib'
+import { Button, Label, SectionHead } from './ui'
 
 const STORAGE_KEY = 'naira-tracker:v1'
-const COLORS = ['#2563eb', '#16a34a', '#f59e0b', '#db2777', '#7c3aed', '#0891b2', '#ea580c', '#64748b', '#84cc16']
 
 function load(): Transaction[] {
   const raw = localStorage.getItem(STORAGE_KEY)
@@ -29,6 +20,7 @@ function load(): Transaction[] {
 
 const thisMonth = () => new Date().toISOString().slice(0, 7)
 const compact = (n: number) => '₦' + new Intl.NumberFormat('en', { notation: 'compact' }).format(n)
+const today = new Date().toLocaleDateString('en-GB', { weekday: 'short', day: '2-digit', month: 'short' }).toUpperCase()
 
 export default function App() {
   const [txs, setTxs] = useState<Transaction[]>(load)
@@ -46,7 +38,7 @@ export default function App() {
 
   const visible = monthTxs
     .filter((t) => filter === 'all' || t.type === filter)
-    .filter((t) => (t.note + ' ' + t.category).toLowerCase().includes(search.toLowerCase()))
+    .filter((t) => `${t.note} ${t.category}`.toLowerCase().includes(search.toLowerCase()))
     .sort((a, b) => b.date.localeCompare(a.date))
 
   const months = useMemo(() => {
@@ -75,144 +67,221 @@ export default function App() {
   }
 
   function reset(kind: 'sample' | 'empty') {
-    const msg = kind === 'sample' ? 'Replace all data with sample data?' : 'Delete all transactions?'
-    if (confirm(msg)) setTxs(kind === 'sample' ? sampleData() : [])
+    if (confirm(kind === 'sample' ? 'Replace all data with sample data?' : 'Delete all transactions?')) setTxs(kind === 'sample' ? sampleData() : [])
   }
 
   const savingsRate = summary.income > 0 ? Math.round((summary.balance / summary.income) * 100) : null
+  const topCategory = categories[0]?.value ?? 1
 
   return (
-    <div className="app">
-      <header className="topbar">
-        <div>
-          <h1>₦ Expense Tracker</h1>
-          <p className="muted">Know where every Naira goes.</p>
-        </div>
-        <select value={month} onChange={(e) => setMonth(e.target.value)} aria-label="Month" className="month-select">
-          {months.map((m) => (
-            <option key={m} value={m}>
-              {monthLabel(m)}
-            </option>
-          ))}
-        </select>
-      </header>
-
-      <section className="cards">
-        <div className="stat">
-          <span className="muted small">Income</span>
-          <strong className="pos">{naira.format(summary.income)}</strong>
-        </div>
-        <div className="stat">
-          <span className="muted small">Expenses</span>
-          <strong className="neg">{naira.format(summary.expense)}</strong>
-        </div>
-        <div className="stat">
-          <span className="muted small">Balance</span>
-          <strong className={summary.balance >= 0 ? 'pos' : 'neg'}>{naira.format(summary.balance)}</strong>
-        </div>
-        <div className="stat">
-          <span className="muted small">Savings rate</span>
-          <strong>{savingsRate === null ? '—' : `${savingsRate}%`}</strong>
-        </div>
-      </section>
-
-      <div className="layout">
-        <aside className="panel">
-          <h2>{editing ? 'Edit transaction' : 'Add transaction'}</h2>
-          <TransactionForm key={editing?.id ?? 'new'} initial={editing} onSave={save} onCancel={() => setEditing(null)} />
-        </aside>
-
-        <section className="panel charts">
+    <div className="grain min-h-screen">
+      <div className="mx-auto max-w-[1180px] px-5 pb-16 sm:px-8">
+        {/* Masthead */}
+        <header className="flex flex-wrap items-end justify-between gap-4 border-b border-ink pb-4 pt-8">
           <div>
-            <h2>Spending by category</h2>
-            {categories.length === 0 ? (
-              <p className="muted empty">No expenses this month.</p>
-            ) : (
-              <ResponsiveContainer width="100%" height={240}>
-                <PieChart>
-                  <Pie data={categories} dataKey="value" nameKey="name" innerRadius={55} outerRadius={90} paddingAngle={2}>
-                    {categories.map((c, i) => (
-                      <Cell key={c.name} fill={COLORS[i % COLORS.length]} />
-                    ))}
-                  </Pie>
-                  <Tooltip formatter={(v) => naira.format(Number(v))} />
-                  <Legend iconType="circle" wrapperStyle={{ fontSize: 12 }} />
-                </PieChart>
-              </ResponsiveContainer>
-            )}
+            <p className="font-mono text-[11px] tracking-[0.14em] text-mute">{today} · PERSONAL FINANCE · NGN</p>
+            <h1 className="font-display text-[44px] leading-none tracking-tight sm:text-[56px]">
+              The Ledger<span className="text-signal">.</span>
+            </h1>
           </div>
-          <div>
-            <h2>Last 6 months</h2>
-            <ResponsiveContainer width="100%" height={240}>
-              <BarChart data={series} margin={{ left: -10 }}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)" />
-                <XAxis dataKey="month" tick={{ fontSize: 12, fill: 'var(--muted)' }} />
-                <YAxis tickFormatter={compact} tick={{ fontSize: 12, fill: 'var(--muted)' }} />
-                <Tooltip formatter={(v) => naira.format(Number(v))} />
-                <Legend iconType="circle" wrapperStyle={{ fontSize: 12 }} />
-                <Bar dataKey="income" name="Income" fill="#16a34a" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="expense" name="Expenses" fill="#dc2626" radius={[4, 4, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
+          <label className="flex items-center gap-2">
+            <Label>Period</Label>
+            <select
+              value={month}
+              onChange={(e) => setMonth(e.target.value)}
+              className="h-9 rounded-md border border-rule bg-sheet px-2.5 font-mono text-[12.5px] outline-none focus:border-ink-2"
+            >
+              {months.map((m) => (
+                <option key={m} value={m}>
+                  {monthLabel(m)}
+                </option>
+              ))}
+            </select>
+          </label>
+        </header>
+
+        {/* Figures */}
+        <section className="grid grid-cols-2 border-b border-rule md:grid-cols-4">
+          <Figure label="Income" value={naira.format(summary.income)} tone="gain" />
+          <Figure label="Spent" value={naira.format(summary.expense)} tone="loss" />
+          <Figure label="Balance" value={naira.format(summary.balance)} tone={summary.balance >= 0 ? 'ink' : 'loss'} />
+          <Figure label="Kept" value={savingsRate === null ? '—' : `${savingsRate}%`} note="of income saved" tone="ink" />
         </section>
-      </div>
 
-      <section className="panel">
-        <div className="list-head">
-          <h2>Transactions · {monthLabel(month)}</h2>
-          <div className="toolbar">
-            <input type="search" placeholder="Search…" value={search} onChange={(e) => setSearch(e.target.value)} />
-            <div className="seg" role="group" aria-label="Filter by type">
+        <div className="grid gap-x-10 gap-y-12 pt-10 lg:grid-cols-[320px_1fr]">
+          {/* Entry */}
+          <aside>
+            <SectionHead index="01" title={editing ? 'Edit entry' : 'New entry'} />
+            <TransactionForm key={editing?.id ?? 'new'} initial={editing} onSave={save} onCancel={() => setEditing(null)} />
+          </aside>
+
+          {/* Analysis */}
+          <div className="grid gap-12 md:grid-cols-2">
+            <section>
+              <SectionHead index="02" title="Where it went" />
+              {categories.length === 0 ? (
+                <p className="py-8 font-mono text-[11px] text-mute">no spending this month</p>
+              ) : (
+                <ol className="space-y-3">
+                  {categories.map((c, i) => (
+                    <li key={c.name}>
+                      <div className="flex items-baseline justify-between gap-3 text-[13.5px]">
+                        <span>
+                          <span className="mr-2 font-mono text-[10.5px] text-mute">{String(i + 1).padStart(2, '0')}</span>
+                          {c.name}
+                        </span>
+                        <span className="font-mono text-[12.5px] tabular-nums">{naira.format(c.value)}</span>
+                      </div>
+                      <div className="mt-1.5 h-[3px] bg-rule-2">
+                        <div className={clsx('h-full', i === 0 ? 'bg-signal' : 'bg-ink-2')} style={{ width: `${(c.value / topCategory) * 100}%` }} />
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </section>
+
+            <section>
+              <SectionHead
+                index="03"
+                title="Six months"
+                right={
+                  <span className="flex gap-3 font-mono text-[10.5px] text-mute">
+                    <span className="flex items-center gap-1.5">
+                      <i className="h-2 w-2 bg-signal" /> in
+                    </span>
+                    <span className="flex items-center gap-1.5">
+                      <i className="h-2 w-2 bg-ink" /> out
+                    </span>
+                  </span>
+                }
+              />
+              <ResponsiveContainer width="100%" height={230}>
+                <BarChart data={series} margin={{ left: -12, right: 0, top: 4 }} barGap={2}>
+                  <CartesianGrid vertical={false} stroke="var(--color-rule)" />
+                  <XAxis dataKey="month" tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: 'var(--color-mute)', fontFamily: 'var(--font-mono)' }} />
+                  <YAxis tickFormatter={compact} tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: 'var(--color-mute)', fontFamily: 'var(--font-mono)' }} />
+                  <Tooltip
+                    cursor={{ fill: 'var(--color-rule-2)' }}
+                    formatter={(v) => naira.format(Number(v))}
+                    contentStyle={{ background: 'var(--color-sheet)', border: '1px solid var(--color-rule)', borderRadius: 4, fontSize: 12, fontFamily: 'var(--font-mono)' }}
+                  />
+                  <Bar dataKey="income" name="In" fill="var(--color-signal)" maxBarSize={18} />
+                  <Bar dataKey="expense" name="Out" fill="var(--color-ink)" maxBarSize={18} />
+                </BarChart>
+              </ResponsiveContainer>
+            </section>
+          </div>
+        </div>
+
+        {/* Ledger */}
+        <section className="pt-14">
+          <SectionHead
+            index="04"
+            title={`Entries · ${monthLabel(month)}`}
+            right={<span className="font-mono text-[11px] text-mute">{String(visible.length).padStart(2, '0')} rows</span>}
+          />
+          <div className="mb-4 flex flex-wrap items-center gap-3">
+            <label className="flex h-9 w-full items-center gap-2 rounded-md border border-rule bg-sheet px-2.5 text-ink-2 focus-within:border-ink-2 sm:w-60">
+              <Search size={15} aria-hidden />
+              <input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search entries"
+                aria-label="Search entries"
+                className="w-full bg-transparent text-[13px] text-ink outline-none placeholder:text-mute"
+              />
+            </label>
+            <div className="flex border border-rule" role="group" aria-label="Filter by type">
               {(['all', 'income', 'expense'] as const).map((f) => (
-                <button key={f} className={filter === f ? 'on' : ''} onClick={() => setFilter(f)}>
-                  {f[0].toUpperCase() + f.slice(1)}
+                <button
+                  key={f}
+                  onClick={() => setFilter(f)}
+                  className={clsx(
+                    'h-9 border-r border-rule px-3.5 text-[12.5px] capitalize last:border-r-0',
+                    filter === f ? 'bg-ink text-sheet' : 'text-ink-2 hover:bg-rule-2',
+                  )}
+                >
+                  {f}
                 </button>
               ))}
             </div>
-            <button className="ghost" onClick={exportCsv} disabled={!visible.length}>
-              Export CSV
-            </button>
+            <Button className="ml-auto" onClick={exportCsv} disabled={!visible.length}>
+              <Download size={15} /> Export CSV
+            </Button>
           </div>
-        </div>
 
-        {visible.length === 0 ? (
-          <p className="muted empty">No transactions match. Add one above.</p>
-        ) : (
-          <ul className="tx-list">
-            {visible.map((t) => (
-              <li key={t.id}>
-                <div className="tx-main">
-                  <span className={`dot ${t.type}`} aria-hidden />
-                  <div>
-                    <div className="tx-title">{t.note || t.category}</div>
-                    <div className="muted small">
-                      {t.category} · {new Date(t.date + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}
-                    </div>
-                  </div>
-                </div>
-                <div className="tx-side">
-                  <strong className={t.type === 'income' ? 'pos' : 'neg'}>
-                    {t.type === 'income' ? '+' : '−'}
-                    {naira.format(t.amount)}
-                  </strong>
-                  <button className="link" onClick={() => setEditing(t)}>
-                    Edit
-                  </button>
-                  <button className="link danger" onClick={() => remove(t.id)}>
-                    Delete
-                  </button>
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+          {visible.length === 0 ? (
+            <p className="border-y border-rule py-10 text-center font-mono text-[11px] text-mute">no entries match</p>
+          ) : (
+            <table className="w-full border-collapse text-[13.5px]">
+              <thead>
+                <tr className="border-y border-ink text-left">
+                  <th className="py-2 pr-4 font-normal"><Label>Date</Label></th>
+                  <th className="py-2 pr-4 font-normal"><Label>Description</Label></th>
+                  <th className="hidden py-2 pr-4 font-normal sm:table-cell"><Label>Category</Label></th>
+                  <th className="py-2 text-right font-normal"><Label>Amount</Label></th>
+                  <th className="w-20" />
+                </tr>
+              </thead>
+              <tbody>
+                {visible.map((t) => (
+                  <tr key={t.id} className="group border-b border-rule hover:bg-sheet">
+                    <td className="py-3 pr-4 font-mono text-[12px] whitespace-nowrap text-ink-2">
+                      {new Date(t.date + 'T12:00').toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })}
+                    </td>
+                    <td className="py-3 pr-4">
+                      {t.note || t.category}
+                      <div className="text-[12px] text-mute sm:hidden">{t.category}</div>
+                    </td>
+                    <td className="hidden py-3 pr-4 text-ink-2 sm:table-cell">{t.category}</td>
+                    <td className={clsx('py-3 text-right font-mono text-[13px] whitespace-nowrap tabular-nums', t.type === 'income' ? 'text-signal' : 'text-ink')}>
+                      {t.type === 'income' ? '+' : '−'}
+                      {naira.format(t.amount)}
+                    </td>
+                    <td className="py-3 text-right whitespace-nowrap">
+                      <button onClick={() => setEditing(t)} className="p-1.5 text-mute hover:text-ink" aria-label={`Edit ${t.note || t.category}`}>
+                        <Pencil size={14} />
+                      </button>
+                      <button onClick={() => remove(t.id)} className="p-1.5 text-mute hover:text-loss" aria-label={`Delete ${t.note || t.category}`}>
+                        <Trash2 size={14} />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </section>
 
-      <footer className="muted small">
-        Data is saved in your browser only. <button className="link" onClick={() => reset('sample')}>Load sample data</button> ·{' '}
-        <button className="link" onClick={() => reset('empty')}>Clear all</button>
-      </footer>
+        <footer className="mt-16 flex flex-wrap items-center justify-between gap-3 border-t border-rule pt-4 font-mono text-[11px] text-mute">
+          <span>
+            saved in this browser only ·{' '}
+            <button className="underline decoration-rule underline-offset-4 hover:text-ink" onClick={() => reset('sample')}>
+              load sample data
+            </button>{' '}
+            ·{' '}
+            <button className="underline decoration-rule underline-offset-4 hover:text-ink" onClick={() => reset('empty')}>
+              clear all
+            </button>
+          </span>
+          <a href="https://github.com/emmy1472/naira-expense-tracker" className="hover:text-ink">
+            source on github ↗
+          </a>
+        </footer>
+      </div>
+    </div>
+  )
+}
+
+function Figure({ label, value, note, tone }: { label: string; value: string; note?: string; tone: 'gain' | 'loss' | 'ink' }) {
+  return (
+    <div className="border-r border-rule px-0 py-5 last:border-r-0 md:px-5 md:first:pl-0 [&:nth-child(2)]:border-r-0 md:[&:nth-child(2)]:border-r even:pl-5 md:even:pl-5">
+      <Label>{label}</Label>
+      <div className={clsx('mt-2 font-mono text-[22px] font-medium tracking-tight tabular-nums sm:text-[26px]', tone === 'gain' && 'text-signal', tone === 'loss' && 'text-loss')}>
+        {value}
+      </div>
+      {note && <div className="mt-0.5 text-[12px] text-mute">{note}</div>}
     </div>
   )
 }
