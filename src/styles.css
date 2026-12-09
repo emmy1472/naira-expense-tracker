@@ -1,81 +1,62 @@
 @import 'tailwindcss';
 
 /*
- * Design direction: "paper & ink".
- * Warm paper, near-black ink, a single vermilion signal colour.
- * Serif display type for headings, Geist for UI, Geist Mono for metadata.
- * Hairline rules instead of heavy fills; tight 4–6px radii.
+ * Design direction: neo-brutalist.
+ * Thick black outlines, hard offset shadows, flat saturated fills,
+ * Space Grotesk for everything, JetBrains Mono for figures.
  */
 @theme {
-  --font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
-  --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
-  --font-display: 'Instrument Serif', Georgia, serif;
+  --font-sans: 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
 
-  --color-paper: #f3f0e8;
-  --color-sheet: #fbfaf6;
-  --color-ink: #1b1915;
-  --color-ink-2: #4a463e;
-  --color-mute: #8a8477;
-  --color-rule: #dcd6c8;
-  --color-rule-2: #e8e3d7;
-  --color-signal: #2f6b4f;
-  --color-signal-soft: #dcebe1;
-  --color-ok: #3d7a4f;
-  --color-warn: #b7791f;
-  --color-loss: #b4432c;
+  --color-bg: #fff4dc;
+  --color-card: #ffffff;
+  --color-line: #111111;
+  --color-text: #111111;
+  --color-dim: #5b5b5b;
+  --color-lime: #b6f24a;
+  --color-pink: #ff8fb1;
+  --color-sun: #ffd23f;
+  --color-sky: #7cc8ff;
+  --color-violet: #b9a3ff;
+  --color-red: #ff5a4e;
 
-  --radius-sm: 3px;
-  --radius-md: 5px;
+  --shadow-hard: 4px 4px 0 0 var(--color-line);
+  --shadow-hard-sm: 2px 2px 0 0 var(--color-line);
+  --shadow-hard-lg: 7px 7px 0 0 var(--color-line);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --color-paper: #131210;
-    --color-sheet: #1b1a17;
-    --color-ink: #ece7dc;
-    --color-ink-2: #c4bdb0;
-    --color-mute: #8d8679;
-    --color-rule: #2f2c27;
-    --color-rule-2: #262420;
-    --color-signal: #74c497;
-    --color-signal-soft: #14261c;
-    --color-ok: #6fb583;
-    --color-warn: #e0a84a;
-    --color-loss: #ff7a5c;
+    --color-bg: #17151f;
+    --color-card: #232031;
+    --color-line: #f4efe3;
+    --color-text: #f4efe3;
+    --color-dim: #b3aec2;
   }
 }
 
 @layer base {
   html {
-    background: var(--color-paper);
-    color: var(--color-ink);
+    background: var(--color-bg);
+    color: var(--color-text);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
-    font-feature-settings: 'ss01', 'cv11';
   }
-  ::selection {
-    background: var(--color-signal);
-    color: var(--color-sheet);
-  }
-  :focus-visible {
-    outline: 2px solid var(--color-signal);
-    outline-offset: 2px;
-  }
+  :focus-visible { outline: 3px solid var(--color-sky); outline-offset: 2px; }
+  ::selection { background: var(--color-lime); color: #111; }
 }
 
-/* Paper grain: a very faint noise so the background isn't flat. */
-.grain {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+@layer components {
+/* Dotted grid background */
+.dots {
+  background-image: radial-gradient(color-mix(in srgb, var(--color-line) 18%, transparent) 1px, transparent 1px);
+  background-size: 22px 22px;
 }
 
-@keyframes rise {
-  from { opacity: 0; transform: translateY(4px); }
-  to { opacity: 1; transform: none; }
+/* A box: border + hard shadow, which "presses in" when active */
+.box { border: 2.5px solid var(--color-line); box-shadow: var(--shadow-hard); background: var(--color-card); }
+.press { transition: transform 0.08s, box-shadow 0.08s; }
+.press:hover { transform: translate(-1px, -1px); box-shadow: 5px 5px 0 0 var(--color-line); }
+.press:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 0 var(--color-line); }
 }
-.rise { animation: rise 0.22s ease-out both; }
-
-@keyframes panel-in {
-  from { transform: translateX(16px); opacity: 0; }
-  to { transform: none; opacity: 1; }
-}
-.panel-in { animation: panel-in 0.2s ease-out both; }

@@ -1,4 +1,4 @@
-# ₦ Naira Expense Tracker
+# kobo: Naira Expense Tracker
 
 **Live demo → [naira-expense-tracker.vercel.app](https://naira-expense-tracker.vercel.app)**
 
@@ -18,7 +18,7 @@ A personal finance app for tracking income and expenses in Naira. It shows month
 
 ## Design
 
-Part of a shared "paper and ink" design system used across my portfolio projects: warm paper and near-black ink with one accent colour (here, ledger green). It uses Instrument Serif for headings, Geist for the interface and Geist Mono for numbers and metadata, with hairline rules instead of heavy boxes. Light and dark mode follow your system setting.
+The look is **neo-brutalist**: thick black outlines, hard offset shadows that "press in" when you click, flat saturated fills (lime for money in, pink for money out), a dotted-grid background, Space Grotesk for text and JetBrains Mono for amounts. Categories get Lucide icons, and the category picker is a row of chips instead of a dropdown.
 
 ## Tech stack
 
@@ -26,7 +26,7 @@ Part of a shared "paper and ink" design system used across my portfolio projects
 |---|---|
 | Frontend | React 19, TypeScript, Vite |
 | Charts | Recharts |
-| UI | Tailwind CSS v4 (design tokens), Lucide icons |
+| UI | Tailwind CSS v4 (design tokens), Lucide icons, Space Grotesk + JetBrains Mono |
 | Testing | Vitest (unit tests for totals, grouping, monthly series and CSV export) |
 | Hosting | Vercel |
 

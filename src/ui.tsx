@@ -1,42 +1,42 @@
 import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from 'react'
 import clsx from 'clsx'
 
-type Variant = 'ink' | 'line' | 'quiet' | 'danger'
+type Tone = 'lime' | 'pink' | 'sun' | 'sky' | 'violet' | 'plain' | 'ink'
 
-export const Button = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant }>(
-  function Button({ variant = 'line', className, ...props }, ref) {
-    return (
-      <button
-        ref={ref}
-        className={clsx(
-          'inline-flex h-9 items-center justify-center gap-2 rounded-md px-3.5 text-[13px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50',
-          variant === 'ink' && 'bg-ink text-sheet hover:bg-ink-2',
-          variant === 'line' && 'border border-rule bg-sheet text-ink hover:border-ink-2',
-          variant === 'quiet' && 'text-ink-2 hover:bg-rule-2 hover:text-ink',
-          variant === 'danger' && 'text-loss hover:bg-rule-2',
-          className,
-        )}
-        {...props}
-      />
-    )
-  },
-)
-
-/** Small uppercase monospace label used for section and field headings. */
-export function Label({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={clsx('font-mono text-[10.5px] tracking-[0.14em] text-mute uppercase', className)}>{children}</div>
+const TONES: Record<Tone, string> = {
+  lime: 'bg-lime text-[#111]',
+  pink: 'bg-pink text-[#111]',
+  sun: 'bg-sun text-[#111]',
+  sky: 'bg-sky text-[#111]',
+  violet: 'bg-violet text-[#111]',
+  plain: 'bg-card text-text',
+  ink: 'bg-line text-bg',
 }
 
-/** Section heading: index number + serif title, with an optional right-hand slot. */
-export function SectionHead({ index, title, right }: { index: string; title: string; right?: ReactNode }) {
+export const Button = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLButtonElement> & { tone?: Tone }>(function Button(
+  { tone = 'plain', className, ...props },
+  ref,
+) {
   return (
-    <header className="mb-4 flex items-baseline gap-3 border-b border-rule pb-2">
-      <span className="font-mono text-[11px] text-mute">{index}</span>
-      <h2 className="font-display text-[26px] leading-none">{title}</h2>
-      {right && <div className="ml-auto">{right}</div>}
-    </header>
+    <button
+      ref={ref}
+      className={clsx(
+        'press inline-flex h-10 items-center justify-center gap-2 rounded-lg border-[2.5px] border-line px-4 text-[14px] font-bold shadow-[var(--shadow-hard-sm)] disabled:cursor-not-allowed disabled:opacity-50',
+        TONES[tone],
+        className,
+      )}
+      {...props}
+    />
+  )
+})
+
+export function Tag({ tone = 'sun', children, className }: { tone?: Tone; children: ReactNode; className?: string }) {
+  return (
+    <span className={clsx('inline-block rounded-md border-2 border-line px-2 py-0.5 text-[11px] font-bold tracking-wide uppercase', TONES[tone], className)}>
+      {children}
+    </span>
   )
 }
 
 export const field =
-  'h-10 w-full rounded-md border border-rule bg-sheet px-3 text-[14px] text-ink outline-none placeholder:text-mute focus:border-ink-2'
+  'h-11 w-full rounded-lg border-[2.5px] border-line bg-card px-3 text-[15px] font-medium text-text outline-none placeholder:text-dim focus:shadow-[var(--shadow-hard-sm)]'

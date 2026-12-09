@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import clsx from 'clsx'
 import { CATEGORIES, uid, type Transaction, type TxType } from './lib'
-import { Button, Label, field } from './ui'
+import { CATEGORY_ICONS } from './icons'
+import { Button, field } from './ui'
 
 interface Props {
   initial: Transaction | null
@@ -42,23 +43,19 @@ export function TransactionForm({ initial, onSave, onCancel }: Props) {
 
   return (
     <form onSubmit={submit} className="space-y-4" noValidate>
-      <div className="grid grid-cols-2 border border-rule" role="group" aria-label="Type">
-        {(['expense', 'income'] as const).map((t) => (
-          <button
-            key={t}
-            type="button"
-            onClick={() => switchType(t)}
-            className={clsx('h-9 text-[13px] capitalize first:border-r first:border-rule', type === t ? 'bg-ink text-sheet' : 'text-ink-2 hover:bg-rule-2')}
-          >
-            {t === 'expense' ? 'Money out' : 'Money in'}
-          </button>
-        ))}
+      <div className="grid grid-cols-2 gap-2" role="group" aria-label="Type">
+        <Button type="button" tone={type === 'expense' ? 'pink' : 'plain'} onClick={() => switchType('expense')}>
+          Spent
+        </Button>
+        <Button type="button" tone={type === 'income' ? 'lime' : 'plain'} onClick={() => switchType('income')}>
+          Received
+        </Button>
       </div>
 
       <label className="block">
-        <Label className="mb-1.5">Amount</Label>
-        <div className="flex h-14 items-center gap-1 border-b border-ink focus-within:border-signal">
-          <span className="font-display text-[30px] text-mute">₦</span>
+        <span className="mb-1.5 block text-[13px] font-bold">How much?</span>
+        <div className="flex items-center rounded-lg border-[2.5px] border-line bg-card focus-within:shadow-[var(--shadow-hard-sm)]">
+          <span className="grid h-14 w-12 flex-none place-items-center border-r-[2.5px] border-line bg-sun text-[22px] font-bold text-[#111]">₦</span>
           <input
             type="number"
             inputMode="decimal"
@@ -67,39 +64,54 @@ export function TransactionForm({ initial, onSave, onCancel }: Props) {
             placeholder="0"
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
-            className="w-full bg-transparent font-mono text-[28px] tabular-nums outline-none placeholder:text-rule"
+            className="h-14 w-full bg-transparent px-3 font-mono text-[24px] font-bold outline-none placeholder:text-dim"
           />
         </div>
       </label>
 
-      <div className="grid grid-cols-2 gap-3">
+      <fieldset>
+        <legend className="mb-1.5 text-[13px] font-bold">Category</legend>
+        <div className="flex flex-wrap gap-1.5">
+          {CATEGORIES[type].map((c) => {
+            const Icon = CATEGORY_ICONS[c] ?? CATEGORY_ICONS.Other
+            const on = category === c
+            return (
+              <button
+                type="button"
+                key={c}
+                onClick={() => setCategory(c)}
+                aria-pressed={on}
+                className={clsx(
+                  'inline-flex h-8 items-center gap-1.5 rounded-full border-2 border-line px-2.5 text-[12.5px] font-bold transition-colors',
+                  on ? (type === 'income' ? 'bg-lime text-[#111]' : 'bg-pink text-[#111]') : 'bg-card hover:bg-sun hover:text-[#111]',
+                )}
+              >
+                <Icon size={13} strokeWidth={2.5} /> {c}
+              </button>
+            )
+          })}
+        </div>
+      </fieldset>
+
+      <div className="grid grid-cols-[1fr_1.3fr] gap-2">
         <label className="block">
-          <Label className="mb-1.5">Category</Label>
-          <select value={category} onChange={(e) => setCategory(e.target.value)} className={field}>
-            {CATEGORIES[type].map((c) => (
-              <option key={c}>{c}</option>
-            ))}
-          </select>
+          <span className="mb-1.5 block text-[13px] font-bold">Date</span>
+          <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className={clsx(field, 'px-2 font-mono text-[13px]')} />
         </label>
         <label className="block">
-          <Label className="mb-1.5">Date</Label>
-          <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className={clsx(field, 'font-mono text-[12.5px]')} />
+          <span className="mb-1.5 block text-[13px] font-bold">Note</span>
+          <input type="text" maxLength={80} placeholder="e.g. Suya" value={note} onChange={(e) => setNote(e.target.value)} className={field} />
         </label>
       </div>
 
-      <label className="block">
-        <Label className="mb-1.5">Note</Label>
-        <input type="text" maxLength={80} placeholder="What was it for?" value={note} onChange={(e) => setNote(e.target.value)} className={field} />
-      </label>
+      {error && <p className="rounded-lg border-2 border-line bg-red px-3 py-2 text-[13px] font-bold text-[#111]">{error}</p>}
 
-      {error && <p className="border-l-2 border-loss pl-3 text-[13px] text-loss">{error}</p>}
-
-      <div className="flex gap-2 pt-1">
-        <Button type="submit" variant="ink" className="h-10 flex-1">
-          {initial ? 'Save changes' : 'Record entry'}
+      <div className="flex gap-2">
+        <Button type="submit" tone="ink" className="h-12 flex-1 text-[15px]">
+          {initial ? 'Save changes' : 'Add it'}
         </Button>
         {initial && (
-          <Button type="button" variant="quiet" className="h-10" onClick={onCancel}>
+          <Button type="button" className="h-12" onClick={onCancel}>
             Cancel
           </Button>
         )}
