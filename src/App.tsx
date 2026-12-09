@@ -259,7 +259,7 @@ export default function App() {
 
         <footer className="mt-10 flex flex-wrap items-center justify-between gap-3 text-[13px] font-medium text-dim">
           <span>
-            Saved in your browser ·{' '}
+            {store?.kind === 'cloud' ? 'Synced to Supabase' : 'Saved in your browser'} ·{' '}
             <button className="font-bold text-text underline decoration-2 underline-offset-4" onClick={() => reset('sample')}>
               load sample data
             </button>{' '}
