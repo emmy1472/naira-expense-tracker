@@ -13,7 +13,7 @@ A personal finance app for tracking income and expenses in Naira. It shows month
 - **Charts:** a ranked breakdown of spending by category, and income vs expenses over the last 6 months
 - **Search and filter** transactions by text or type
 - **Export to CSV** (handles commas and quotes in notes correctly)
-- **Saves in the browser** with `localStorage`, so there's no sign-up
+- **Saves to Supabase Postgres** with no sign-up: each visitor gets a silent anonymous account, and Row Level Security keeps their transactions private (schema in [`supabase/schema.sql`](supabase/schema.sql)). Without keys it falls back to `localStorage`
 - Follows your system's light or dark mode, and works on phones
 
 ## Design
@@ -43,5 +43,4 @@ npm test        # run the unit tests
 ## What I'd add next
 
 - Monthly budgets per category with over-budget warnings
-- User accounts and cloud sync (Supabase)
 - Recurring transactions

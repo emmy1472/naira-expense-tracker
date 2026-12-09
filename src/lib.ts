@@ -57,7 +57,7 @@ export function toCsv(txs: Transaction[]) {
   return ['date,type,category,amount,note', ...rows].join('\n')
 }
 
-export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36)
+export const uid = () => crypto.randomUUID()
 
 /** Realistic sample data for the last three months so a first visit isn't empty. */
 export function sampleData(today = new Date()): Transaction[] {

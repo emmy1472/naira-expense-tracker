@@ -6,30 +6,42 @@ import { TransactionForm } from './TransactionForm'
 import { byCategory, monthKey, monthLabel, monthlySeries, naira, sampleData, toCsv, totals, type Transaction, type TxType } from './lib'
 import { CATEGORY_ICONS, FILLS } from './icons'
 import { Button, Tag } from './ui'
-
-const STORAGE_KEY = 'naira-tracker:v1'
-
-function load(): Transaction[] {
-  const raw = localStorage.getItem(STORAGE_KEY)
-  if (raw === null) return sampleData() // first visit
-  try {
-    return JSON.parse(raw) as Transaction[]
-  } catch {
-    return []
-  }
-}
+import { openStore, type TxStore } from './store'
 
 const thisMonth = () => new Date().toISOString().slice(0, 7)
 const compact = (n: number) => '₦' + new Intl.NumberFormat('en', { notation: 'compact' }).format(n)
 
 export default function App() {
-  const [txs, setTxs] = useState<Transaction[]>(load)
+  const [txs, setTxs] = useState<Transaction[]>([])
+  const [store, setStore] = useState<TxStore | null>(null)
+  const [status, setStatus] = useState<'loading' | 'saved' | 'saving' | 'error'>('loading')
   const [month, setMonth] = useState(thisMonth)
   const [filter, setFilter] = useState<'all' | TxType>('all')
   const [search, setSearch] = useState('')
   const [editing, setEditing] = useState<Transaction | null>(null)
 
-  useEffect(() => localStorage.setItem(STORAGE_KEY, JSON.stringify(txs)), [txs])
+  useEffect(() => {
+    openStore()
+      .then(({ store, txs }) => {
+        setStore(store)
+        setTxs(txs)
+        setStatus('saved')
+      })
+      .catch(() => setStatus('error'))
+  }, [])
+
+  /** Update the screen at once, then persist; on failure, reload what the database really has. */
+  async function sync(job: (s: TxStore) => Promise<void>) {
+    if (!store) return
+    setStatus('saving')
+    try {
+      await job(store)
+      setStatus('saved')
+    } catch {
+      setStatus('error')
+      store.list().then(setTxs).catch(() => {})
+    }
+  }
 
   const monthTxs = useMemo(() => txs.filter((t) => monthKey(t.date) === month), [txs, month])
   const summary = useMemo(() => totals(monthTxs), [monthTxs])
@@ -51,10 +63,13 @@ export default function App() {
     setTxs((prev) => (prev.some((p) => p.id === t.id) ? prev.map((p) => (p.id === t.id ? t : p)) : [t, ...prev]))
     setEditing(null)
     setMonth(monthKey(t.date))
+    sync((s) => s.save(t))
   }
 
   function remove(id: string) {
-    if (confirm('Delete this transaction?')) setTxs((prev) => prev.filter((t) => t.id !== id))
+    if (!confirm('Delete this transaction?')) return
+    setTxs((prev) => prev.filter((t) => t.id !== id))
+    sync((s) => s.remove(id))
   }
 
   function exportCsv() {
@@ -67,7 +82,10 @@ export default function App() {
   }
 
   function reset(kind: 'sample' | 'empty') {
-    if (confirm(kind === 'sample' ? 'Replace all data with sample data?' : 'Delete all transactions?')) setTxs(kind === 'sample' ? sampleData() : [])
+    if (!confirm(kind === 'sample' ? 'Replace all data with sample data?' : 'Delete all transactions?')) return
+    const next = kind === 'sample' ? sampleData() : []
+    setTxs(next)
+    sync((s) => s.replaceAll(next))
   }
 
   const savingsRate = summary.income > 0 ? Math.round((summary.balance / summary.income) * 100) : null
@@ -83,6 +101,7 @@ export default function App() {
             <div>
               <h1 className="text-[30px] leading-none font-bold tracking-tight">kobo</h1>
               <p className="text-[13px] font-medium text-dim">every naira, accounted for</p>
+              <SyncBadge status={status} cloud={store?.kind === 'cloud'} />
             </div>
           </div>
           <select
@@ -268,5 +287,19 @@ function Stat({ tone, icon, label, value, note }: { tone: string; icon: React.Re
       <div className="mt-3 font-mono text-[22px] font-bold tracking-tight sm:text-[26px]">{value}</div>
       {note && <div className="text-[12.5px] font-medium">{note}</div>}
     </div>
+  )
+}
+
+function SyncBadge({ status, cloud }: { status: 'loading' | 'saved' | 'saving' | 'error'; cloud: boolean }) {
+  const text = {
+    loading: 'loading…',
+    saving: 'saving…',
+    saved: cloud ? 'saved to cloud' : 'saved on this device',
+    error: "couldn't reach the database",
+  }[status]
+  return (
+    <span className={clsx('mt-1 inline-block rounded-md border-2 border-line px-1.5 text-[11px] font-bold', status === 'error' ? 'bg-red text-[#111]' : 'bg-card')}>
+      {text}
+    </span>
   )
 }
